@@ -1,0 +1,139 @@
+"use client";
+
+import { useUser } from "@clerk/nextjs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FileText, CheckCircle, Archive } from "lucide-react";
+import Link from "next/link";
+import { ROUTES } from "@/lib/constants";
+import { useState, useEffect } from "react";
+import { getItems } from "./items/actions";
+import type { Item } from "@/lib/supabase/types";
+
+export default function DashboardPage() {
+  const { user, isLoaded } = useUser();
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    async function fetchItems() {
+      try {
+        const data = await getItems(user!.id);
+        setItems(data);
+      } catch (error) {
+        console.error("Failed to fetch items:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchItems();
+  }, [user?.id]);
+
+  const activeCount = items.filter((i) => i.status === "active").length;
+  const completedCount = items.filter((i) => i.status === "completed").length;
+  const archivedCount = items.filter((i) => i.status === "archived").length;
+  const totalCount = items.length;
+
+  const isLoading = !isLoaded || loading;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <p className="text-muted-foreground">
+          Welcome back{user?.firstName ? `, ${user.firstName}` : ""}!
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Items</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <>
+                <div className="text-2xl font-bold">{totalCount}</div>
+                <p className="text-xs text-muted-foreground">
+                  {totalCount === 0 ? "Start adding items" : "items total"}
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active</CardTitle>
+            <FileText className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <>
+                <div className="text-2xl font-bold">{activeCount}</div>
+                <p className="text-xs text-muted-foreground">in progress</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+            <CheckCircle className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <>
+                <div className="text-2xl font-bold">{completedCount}</div>
+                <p className="text-xs text-muted-foreground">done</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Archived</CardTitle>
+            <Archive className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <>
+                <div className="text-2xl font-bold">{archivedCount}</div>
+                <p className="text-xs text-muted-foreground">archived</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Getting Started</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-muted-foreground">
+            This is your dashboard. Start by adding some items to track.
+          </p>
+          <Link href={ROUTES.items}>
+            <Button>Go to Items</Button>
+          </Link>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
